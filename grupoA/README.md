@@ -18,11 +18,11 @@ Todos los scripts tienen el **mismo** bloque 0. Copiad en todos el mismo AOI y l
 
 | Parámetro | Valor |
 |---|---|
-| `aoi` | *(rellenar)* |
-| `PRE` | *(rellenar)*: finales de julio a principios de agosto de 2025 |
-| `POST` | *(rellenar)*: septiembre de 2025 |
-| `SERIE` (solo A1) | *(rellenar)* |
-| `INCENDIO` (solo A5) | *(rellenar)*: inicio y extinción |
+| `aoi` | Polígono `[[-7.265053, 42.574574], [-6.887054, 42.552322], [-6.896667, 42.324032], [-7.105408, 42.312354], [-7.289429, 42.354992], [-7.265053, 42.574574]]` |
+| `PRE` | `['2025-07-01', '2025-08-12']` (1 jul – 11 ago 2025) |
+| `POST` | `['2025-09-01', '2025-10-01']` (septiembre de 2025, fuego ya extinguido) |
+| `SERIE` (solo A1) | `['2024-08-01', '2026-11-28']` (un año antes → hoy) |
+| `INCENDIO` (solo A5) | `['2025-08-13', '2025-09-01']` (inicio 13 ago, extinción 31 ago) |
 | `RUTA_PERIMETRO` (solo A5) | *(rellenar)*: ruta del asset |
 | `ESCALA` | 20 m |
 | `MIN_PIXELES` | 25 (1 ha) |

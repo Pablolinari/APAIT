@@ -15,12 +15,13 @@
 //     a ambos lados del Sil). Ajustadlo para que NO entren otros incendios
 //     grandes de agosto de 2025 cercanos (Ourense y León).
 var aoi = ee.Geometry.Polygon([[
-  // [lon, lat], [lon, lat], [lon, lat], [lon, lat], [lon, lat]
+  [-7.265053, 42.574574], [-6.887054, 42.552322], [-6.896667, 42.324032],
+  [-7.105408, 42.312354], [-7.289429, 42.354992], [-7.265053, 42.574574]
 ]]);
 // >>> RELLENAR: fechas en formato 'AAAA-MM-DD' (la fecha final no se incluye)
-var PRE    = ['AAAA-MM-DD', 'AAAA-MM-DD'];   // finales de julio – principios de agosto de 2025
-var POST   = ['AAAA-MM-DD', 'AAAA-MM-DD'];   // septiembre de 2025: fuego extinguido y sin humo
-var SERIE  = ['AAAA-MM-DD', 'AAAA-MM-DD'];   // serie de NBR (p. ej. un año antes → hoy)
+var PRE    = ['2025-07-01', '2025-08-12'];   // 1 jul – 11 ago 2025 (la fecha final no se incluye)
+var POST   = ['2025-09-01', '2025-10-01'];   // septiembre de 2025: fuego extinguido (31 ago) y sin humo
+var SERIE  = ['2024-08-01', '2026-11-28'];   // un año antes del incendio → hoy
 var ESCALA = 20;   // m (resolución de B11 y B12)
 
 Map.centerObject(aoi, 11);

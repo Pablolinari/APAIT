@@ -23,12 +23,13 @@
 // ===== 0. ZONA DE ESTUDIO Y PARÁMETROS ======================================
 // >>> RELLENAR: el MISMO polígono y las MISMAS fechas que en A1
 var aoi = ee.Geometry.Polygon([[
-  // [lon, lat], [lon, lat], [lon, lat], [lon, lat], [lon, lat]
+  [-7.265053, 42.574574], [-6.887054, 42.552322], [-6.896667, 42.324032],
+  [-7.105408, 42.312354], [-7.289429, 42.354992], [-7.265053, 42.574574]
 ]]);
-var PRE    = ['AAAA-MM-DD', 'AAAA-MM-DD'];   // finales de julio – principios de agosto de 2025
-var POST   = ['AAAA-MM-DD', 'AAAA-MM-DD'];   // septiembre de 2025
+var PRE    = ['2025-07-01', '2025-08-12'];   // 1 jul – 11 ago 2025 (la fecha final no se incluye)
+var POST   = ['2025-09-01', '2025-10-01'];   // septiembre de 2025: fuego extinguido (31 ago) y sin humo
 // >>> RELLENAR: inicio y fin del incendio (para quedarse solo con sus fechas en MCD64A1)
-var INCENDIO = ['AAAA-MM-DD', 'AAAA-MM-DD'];
+var INCENDIO = ['2025-08-13', '2025-09-01'];   // inicio 13 ago – extinción 31 ago 2025 (fecha final no incluida)
 // >>> RELLENAR: ruta del asset con el perímetro de EFFIS / Copernicus EMS ('' = no usar)
 var RUTA_PERIMETRO = '';                     // p. ej. 'projects/<vuestro-proyecto>/assets/perimetro_larouco'
 var ESCALA = 20;                             // m
