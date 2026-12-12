@@ -1,19 +1,4 @@
-/*******************************************************************************
- * APAIT · Proyecto GEE · GRUPO A · Script A1  (basado en S2_1)
- * DATOS, NUBOSIDAD, ÍNDICES (NBR, dNBR) Y SERIE TEMPORAL
- *
- * Evento: incendio de Larouco–Quiroga (agosto de 2025). Empezó en Larouco
- *         (Ourense) y cruzó el Sil hasta Quiroga (Lugo).
- * Objetivo: ¿cuántas hectáreas quemó, con qué severidad y qué coberturas afectó?
- *
- * Este script justifica los DATOS (diapositiva 2): nº de imágenes, fechas,
- * nubosidad dentro del AOI, % de píxeles válidos y ausencia de humo en el post.
- ******************************************************************************/
-
 // ===== 0. ZONA DE ESTUDIO Y PARÁMETROS ======================================
-// >>> RELLENAR: polígono que engloba el área quemada (de Larouco hasta Quiroga,
-//     a ambos lados del Sil). Ajustadlo para que NO entren otros incendios
-//     grandes de agosto de 2025 cercanos (Ourense y León).
 var aoi = ee.Geometry.Polygon([[
   [-7.234007659050463, 42.44871054024255],
   [-7.192122283073901, 42.30465293781188],
@@ -25,11 +10,10 @@ var aoi = ee.Geometry.Polygon([[
   [-7.179762663933276, 42.53731384676328],
   [-7.234007659050463, 42.44871054024255]
 ]]);
-// >>> RELLENAR: fechas en formato 'AAAA-MM-DD' (la fecha final no se incluye)
-var PRE    = ['2025-07-01', '2025-08-12'];   // 1 jul – 11 ago 2025 (la fecha final no se incluye)
-var POST   = ['2025-09-01', '2025-10-01'];   // septiembre de 2025: fuego extinguido (31 ago) y sin humo
-var SERIE  = ['2024-08-01', '2026-11-28'];   // un año antes del incendio → hoy
-var ESCALA = 20;   // m (resolución de B11 y B12)
+var PRE    = ['2025-07-01', '2025-08-12'];
+var POST   = ['2025-09-01', '2025-10-01'];
+var SERIE  = ['2024-08-01', '2026-11-28'];
+var ESCALA = 20;
 
 Map.centerObject(aoi, 11);
 Map.addLayer(ee.Image().paint(aoi, 0, 2), {palette: ['yellow']}, '0. AOI');
@@ -38,7 +22,7 @@ Map.addLayer(ee.Image().paint(aoi, 0, 2), {palette: ['yellow']}, '0. AOI');
 var S2 = ee.ImageCollection('COPERNICUS/S2_SR_HARMONIZED');
 var CS = ee.ImageCollection('GOOGLE/CLOUD_SCORE_PLUS/V1/S2_HARMONIZED');
 var BANDAS = ['B2', 'B3', 'B4', 'B8', 'B11', 'B12'];
-var UMBRAL_CS = 0.60;   // Cloud Score+: cs_cdf ≥ 0.60 = píxel despejado
+var UMBRAL_CS = 0.60;
 
 function coleccionS2(fechas) {
   return S2.filterBounds(aoi).filterDate(fechas[0], fechas[1])
@@ -49,7 +33,6 @@ var colPost = coleccionS2(POST);
 print('1. Nº de imágenes PRE:',  colPre.size());
 print('1. Nº de imágenes POST:', colPost.size());
 
-// Para cada imagen: fecha, tesela, % de nubes de la escena y % despejado en el AOI
 function resumen(col, periodo) {
   return ee.FeatureCollection(col.map(function (img) {
     var despejado = img.select('cs_cdf').gte(UMBRAL_CS).reduceRegion({
@@ -75,8 +58,8 @@ print(ui.Chart.feature.byFeature({
 
 // ===== 2. COMPOSITES PRE Y POST (Sentinel-2 L2A + Cloud Score+) ==============
 function mascaraS2(img) {
-  return img.select(BANDAS).divide(10000)                 // reflectancia 0–1
-    .updateMask(img.select('cs_cdf').gte(UMBRAL_CS))      // fuera nubes y sombras
+  return img.select(BANDAS).divide(10000)
+    .updateMask(img.select('cs_cdf').gte(UMBRAL_CS))
     .set('system:time_start', img.get('system:time_start'));
 }
 function compositeS2(fechas) {
@@ -85,7 +68,6 @@ function compositeS2(fechas) {
 var pre  = compositeS2(PRE);
 var post = compositeS2(POST);
 
-// % del AOI con dato válido en cada composite (debe ser ~100 %)
 function pctValido(img) {
   return ee.Number(img.select('B8').mask().reduceRegion({
     reducer: ee.Reducer.mean(), geometry: aoi, scale: 100, maxPixels: 1e9
@@ -104,7 +86,7 @@ Map.addLayer(post, visSWIR, '2d. Composite POST (SWIR)');
 // ===== 3. CÁLCULO DE ÍNDICES ================================================
 function indices(img) {
   var ndvi = img.normalizedDifference(['B8', 'B4']).rename('NDVI');
-  var nbr  = img.normalizedDifference(['B8', 'B12']).rename('NBR');   // NIR y SWIR2
+  var nbr  = img.normalizedDifference(['B8', 'B12']).rename('NBR');
   return img.addBands([ndvi, nbr]);
 }
 var preI  = indices(pre);
@@ -118,8 +100,6 @@ Map.addLayer(preI,  visNBR,  '3c. NBR pre',   false);
 Map.addLayer(postI, visNBR,  '3d. NBR post',  false);
 
 // ===== 4. IMÁGENES DIFERENCIA ===============================================
-// dNBR es el índice elegido: el NBR combina NIR (cae al morir la vegetación) y
-// SWIR2 (sube con el suelo y la ceniza), así que es más sensible al quemado que NDVI.
 var dNBR  = preI.select('NBR').subtract(postI.select('NBR')).rename('dNBR');
 var dNDVI = preI.select('NDVI').subtract(postI.select('NDVI')).rename('dNDVI');
 var visDif = {min: -0.2, max: 0.8, palette: ['1a9850', 'ffffbf', 'fdae61', 'd73027', '7b3294']};
@@ -132,7 +112,6 @@ print('4. Estadísticos de dNBR en el AOI:', dNBR.reduceRegion({
 }));
 
 // ===== 5. PUNTOS PARA LA SERIE TEMPORAL =====================================
-// Uno con quemado alto (dNBR > 0.44) y otro sin cambio con vegetación densa
 var quemadoAlto = dNBR.gt(0.44);
 var sinCambio   = dNBR.abs().lt(0.05).and(preI.select('NDVI').gt(0.5));
 var claseMuestra = ee.Image(0).where(quemadoAlto, 1).rename('clase').toInt()

@@ -1,12 +1,4 @@
-/*******************************************************************************
- * APAIT · Proyecto GEE · GRUPO A · Script A6  (basado en S3_4)
- * MAPA FINAL, PANEL DE RESULTADOS Y EXPORTACIÓN
- *
- * Evento: incendio de Larouco–Quiroga (Ourense y Lugo), agosto de 2025.
- ******************************************************************************/
-
 // ===== 0. ZONA DE ESTUDIO Y PARÁMETROS ======================================
-// >>> RELLENAR: el MISMO polígono y las MISMAS fechas que en A1
 var aoi = ee.Geometry.Polygon([[
   [-7.234007659050463, 42.44871054024255],
   [-7.192122283073901, 42.30465293781188],
@@ -18,13 +10,13 @@ var aoi = ee.Geometry.Polygon([[
   [-7.179762663933276, 42.53731384676328],
   [-7.234007659050463, 42.44871054024255]
 ]]);
-var PRE    = ['2025-07-01', '2025-08-12'];   // 1 jul – 11 ago 2025 (la fecha final no se incluye)
-var POST   = ['2025-09-01', '2025-10-01'];   // septiembre de 2025: fuego extinguido (31 ago) y sin humo
-var ESCALA = 20;                             // m
-var MIN_PIXELES   = 25;                      // 25 píxeles de 20 m = 1 ha
-var UMBRAL_SOMBRA = 60;                      // ver A3
-var DNBR_SOMBRA   = 0.27;                    // ver A3
-var CRS = 'EPSG:25829';                      // ETRS89 / UTM 29N (Galicia)
+var PRE    = ['2025-07-01', '2025-08-12'];
+var POST   = ['2025-09-01', '2025-10-01'];
+var ESCALA = 20;
+var MIN_PIXELES   = 25;
+var UMBRAL_SOMBRA = 60;
+var DNBR_SOMBRA   = 0.27;
+var CRS = 'EPSG:25829';
 
 Map.centerObject(aoi, 11);
 
@@ -89,7 +81,6 @@ var elevacion = ee.Number(90).subtract(colPost.aggregate_mean('MEAN_SOLAR_ZENITH
 var sombreado = ee.Terrain.hillshade(ee.Image('USGS/SRTMGL1_003'), azimut, elevacion);
 var sombraFalsa = sombreado.lt(UMBRAL_SOMBRA).and(dNBR.lt(DNBR_SOMBRA)).unmask(0);
 
-// Máscara final 0/1 (1 = quemado) y clases de severidad USGS
 var afectado = limpia.and(aguaPerm.not()).and(combustible).and(sombraFalsa.not())
   .rename('afectado').clip(aoi);
 var severidad = ee.Image(0)
@@ -106,7 +97,6 @@ Map.setOptions('SATELLITE');
 Map.addLayer(post, {bands: ['B12', 'B8', 'B4'], min: 0, max: 0.4}, '2a. Composite POST (SWIR)', false);
 Map.addLayer(severidad.selfMask(), {min: 0, max: 4, palette: PALETA_SEV}, '2b. Severidad');
 
-// Límite provincial (el Sil separa Ourense y Lugo)
 var provincias = ee.FeatureCollection('FAO/GAUL/2015/level2').filterBounds(aoi);
 Map.addLayer(ee.Image().paint(provincias, 0, 2).clip(aoi), {palette: ['ffffff']}, '2c. Límite provincial');
 
@@ -159,7 +149,6 @@ afectado.multiply(HA).rename('ha').reduceRegion({
       (v / 100).toFixed(1) + ' km²)');
 });
 
-// Hectáreas por clase de severidad
 var grupos = ee.List(HA.addBands(severidad.selfMask()).reduceRegion({
   reducer: ee.Reducer.sum().group({groupField: 1, groupName: 'clase'}),
   geometry: aoi, scale: ESCALA, maxPixels: 1e10, tileScale: 4
@@ -175,7 +164,6 @@ panel.add(ui.Chart.feature.byFeature({features: haSev, xProperty: 'clase', yProp
   .setChartType('ColumnChart')
   .setOptions({title: 'Hectáreas por severidad', legend: {position: 'none'}, colors: ['f46d43']}));
 
-// Hectáreas por provincia
 var haProv = afectado.multiply(HA).rename('ha').reduceRegions({
   collection: provincias, reducer: ee.Reducer.sum(), scale: ESCALA, tileScale: 4
 }).map(function (f) { return f.set('ha', ee.Number(f.get('sum')).round()); });
@@ -187,24 +175,20 @@ panel.add(ui.Label('APAIT · Grupo A · Grado en Ingeniería Informática', {fon
 ui.root.insert(0, panel);
 
 // ===== 6. EXPORTACIONES =====================================================
-// 6a. Ráster de clases de severidad (GeoTIFF, 1 byte por píxel)
 Export.image.toDrive({
   image: severidad, description: 'A_severidad_larouco', folder: 'APAIT',
   region: aoi, scale: ESCALA, crs: CRS, maxPixels: 1e10
 });
 
-// 6b. dNBR continuo (GeoTIFF en coma flotante)
 Export.image.toDrive({
   image: dNBR.toFloat(), description: 'A_dNBR_larouco', folder: 'APAIT',
   region: aoi, scale: ESCALA, crs: CRS, maxPixels: 1e10
 });
 
-// 6c. Perímetro (Shapefile)
 Export.table.toDrive({
   collection: perimetro, description: 'A_perimetro_larouco', folder: 'APAIT', fileFormat: 'SHP'
 });
 
-// 6d. Tablas de hectáreas por severidad y por provincia (CSV)
 Export.table.toDrive({
   collection: haSev, description: 'A_ha_severidad_larouco', folder: 'APAIT',
   fileFormat: 'CSV', selectors: ['clase', 'ha']
@@ -214,7 +198,6 @@ Export.table.toDrive({
   fileFormat: 'CSV', selectors: ['ADM2_NAME', 'ha']
 });
 
-// 6e. Composite post en color SWIR, como imagen RGB de 8 bits para figuras
 Export.image.toDrive({
   image: post.visualize({bands: ['B12', 'B8', 'B4'], min: 0, max: 0.4}),
   description: 'A_composite_post_rgb', folder: 'APAIT',

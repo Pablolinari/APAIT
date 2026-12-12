@@ -1,21 +1,21 @@
-/*******************************************************************************
- * APAIT · Proyecto GEE · Sesión 2 · Demo 2.3
- * HISTOGRAMAS, UMBRAL DE OTSU Y CLASES DE SEVERIDAD
- *
- * Ejemplo: incendio de la Sierra de la Culebra (Sarracín–Ferreras, Zamora),
- *          15–24 de junio de 2022.
- ******************************************************************************/
-
 // ===== 0. ZONA DE ESTUDIO Y PARÁMETROS ======================================
 var aoi = ee.Geometry.Polygon([[
-  [-6.45, 41.78], [-5.95, 41.78], [-5.95, 42.03], [-6.45, 42.03], [-6.45, 41.78]
+  [-7.234007659050463, 42.44871054024255],
+  [-7.192122283073901, 42.30465293781188],
+  [-7.093931975456713, 42.302621597687065],
+  [-6.909910979362963, 42.34881836973518],
+  [-6.879698577019213, 42.4613758402959],
+  [-6.903731169792651, 42.56766322517846],
+  [-7.050673308464526, 42.58182121776879],
+  [-7.179762663933276, 42.53731384676328],
+  [-7.234007659050463, 42.44871054024255]
 ]]);
-var PRE    = ['2022-05-15', '2022-06-14'];
-var POST   = ['2022-06-25', '2022-07-15'];   // antes del incendio de Losacio (17 jul)
+var PRE    = ['2025-07-01', '2025-08-12'];
+var POST   = ['2025-09-01', '2025-10-01'];
 var ESCALA = 20;
-var UMBRAL_BIBLIO = 0.10;                    // dNBR > 0.10 = quemado (USGS)
+var UMBRAL_BIBLIO = 0.10;
 
-Map.centerObject(aoi, 10);
+Map.centerObject(aoi, 11);
 Map.addLayer(ee.Image().paint(aoi, 0, 2), {palette: ['yellow']}, '0. AOI');
 
 // ===== 1. COMPOSITES Y dNBR ==================================================
@@ -44,12 +44,11 @@ Map.addLayer(dNBR, {min: -0.2, max: 0.8,
 print(ui.Chart.image.histogram({
   image: dNBR, region: aoi, scale: ESCALA, maxBuckets: 200, maxPixels: 1e9
 }).setOptions({
-  title: '2. Histograma de dNBR (pico en 0 = sin cambio; cola derecha = quemado)',
+  title: '2. Histograma de dNBR en el AOI (pico en 0 = sin cambio; cola derecha = quemado)',
   hAxis: {title: 'dNBR'}, vAxis: {title: 'nº de píxeles'}, legend: {position: 'none'}
 }));
 
 // ===== 3. UMBRAL DE OTSU ====================================================
-// Busca el valor que maximiza la varianza entre las dos clases del histograma.
 function otsu(histograma) {
   histograma = ee.Dictionary(histograma);
   var cuentas = ee.Array(histograma.get('histogram'));
@@ -78,7 +77,7 @@ var hist = dNBR.reduceRegion({
 }).get('dNBR');
 var umbralOtsu = ee.Number(otsu(hist));
 print('3. Umbral de Otsu para dNBR:', umbralOtsu);
-print('3. Umbral de la bibliografía:', UMBRAL_BIBLIO);
+print('3. Umbral de la bibliografía (USGS):', UMBRAL_BIBLIO);
 
 // ===== 4. LAS DOS MÁSCARAS Y SU COMPARACIÓN ==================================
 var quemadoBiblio = dNBR.gt(UMBRAL_BIBLIO).rename('quemado');
@@ -86,7 +85,6 @@ var quemadoOtsu   = dNBR.gt(umbralOtsu).rename('quemado');
 Map.addLayer(quemadoBiblio.selfMask(), {palette: ['ff8c00']}, '4a. Quemado (umbral 0.10)', false);
 Map.addLayer(quemadoOtsu.selfMask(),   {palette: ['ff0000']}, '4b. Quemado (Otsu)', false);
 
-// 1 = solo bibliografía, 2 = solo Otsu, 3 = ambos
 var comparacion = quemadoBiblio.add(quemadoOtsu.multiply(2)).selfMask();
 Map.addLayer(comparacion, {min: 1, max: 3, palette: ['ffd700', '00bfff', 'b22222']},
   '4c. Comparación (amarillo: solo 0.10 · azul: solo Otsu · rojo: ambos)');
@@ -101,16 +99,15 @@ print('4. Superficie quemada con Otsu (ha):', hectareas(quemadoOtsu));
 
 // ===== 5. CLASES DE SEVERIDAD (umbrales USGS) ================================
 var severidad = ee.Image(0)
-  .where(dNBR.gte(0.10), 1)   // baja
-  .where(dNBR.gte(0.27), 2)   // moderada-baja
-  .where(dNBR.gte(0.44), 3)   // moderada-alta
-  .where(dNBR.gte(0.66), 4)   // alta
+  .where(dNBR.gte(0.10), 1)
+  .where(dNBR.gte(0.27), 2)
+  .where(dNBR.gte(0.44), 3)
+  .where(dNBR.gte(0.66), 4)
   .rename('severidad').toByte().clip(aoi);
 
 var PALETA_SEV = ['ffffff', 'fee08b', 'fdae61', 'f46d43', 'a50026'];
 Map.addLayer(severidad.selfMask(), {min: 0, max: 4, palette: PALETA_SEV}, '5. Severidad (USGS)');
 
-// Superficie por clase (reductor agrupado) y gráfico
 var porClase = ee.Image.pixelArea().divide(1e4).addBands(severidad)
   .updateMask(severidad.gt(0))
   .reduceRegion({
@@ -122,11 +119,11 @@ var tablaSev = ee.FeatureCollection(ee.List(porClase.get('groups')).map(function
   var nombres = ee.List(['', 'Baja', 'Moderada-baja', 'Moderada-alta', 'Alta']);
   return ee.Feature(null, {clase: nombres.get(ee.Number(g.get('clase'))), ha: g.get('sum')});
 }));
-print('5. Hectáreas por clase de severidad:', tablaSev);
+print('5. Hectáreas por clase de severidad (sin limpieza):', tablaSev);
 print(ui.Chart.feature.byFeature({features: tablaSev, xProperty: 'clase', yProperties: ['ha']})
   .setChartType('ColumnChart')
-  .setOptions({title: '5. Hectáreas por clase de severidad', legend: {position: 'none'},
-               colors: ['f46d43']}));
+  .setOptions({title: '5. Hectáreas por clase de severidad (dNBR, sin limpieza)',
+               legend: {position: 'none'}, colors: ['f46d43']}));
 
 // ===== 6. LEYENDA DE SEVERIDAD ===============================================
 var leyenda = ui.Panel({style: {position: 'bottom-left', padding: '8px 12px'}});

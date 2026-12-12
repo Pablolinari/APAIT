@@ -1,27 +1,4 @@
-/*******************************************************************************
- * APAIT · Proyecto GEE · GRUPO A · Script A5  (basado en S3_3)
- * VALIDACIÓN: PUNTOS FOTOINTERPRETADOS, PERÍMETRO OFICIAL (EFFIS / CEMS),
- * MODIS MCD64A1 Y RANDOM FOREST
- *
- * Evento: incendio de Larouco–Quiroga (Ourense y Lugo), agosto de 2025.
- *
- * PUNTOS DE VALIDACIÓN
- * - Dibujad con las herramientas de geometría dos capas de puntos de tipo
- *   FeatureCollection y renombradlas exactamente "puntosAfectado" y
- *   "puntosNoAfectado". Unos 30–50 por clase, fotointerpretados sobre los
- *   composites (capas 2a y 2b), distintos de los usados para ajustar el umbral.
- *   Incluid puntos en umbrías, embalses y zonas urbanas para ver los errores.
- * - Si no existen esas capas, el script genera PSEUDO-REFERENCIA automática
- *   solo para que funcione. Esa exactitud sale inflada y NO vale para el proyecto.
- *
- * PERÍMETRO OFICIAL
- * - Descargad el perímetro de EFFIS (Current Situation Viewer → Burnt areas) o
- *   de Copernicus EMS, subidlo como asset (Assets → New → Shape files) y
- *   poned su ruta en RUTA_PERIMETRO. Compartidlo en lectura (README).
- ******************************************************************************/
-
 // ===== 0. ZONA DE ESTUDIO Y PARÁMETROS ======================================
-// >>> RELLENAR: el MISMO polígono y las MISMAS fechas que en A1
 var aoi = ee.Geometry.Polygon([[
   [-7.234007659050463, 42.44871054024255],
   [-7.192122283073901, 42.30465293781188],
@@ -33,16 +10,14 @@ var aoi = ee.Geometry.Polygon([[
   [-7.179762663933276, 42.53731384676328],
   [-7.234007659050463, 42.44871054024255]
 ]]);
-var PRE    = ['2025-07-01', '2025-08-12'];   // 1 jul – 11 ago 2025 (la fecha final no se incluye)
-var POST   = ['2025-09-01', '2025-10-01'];   // septiembre de 2025: fuego extinguido (31 ago) y sin humo
-// >>> RELLENAR: inicio y fin del incendio (para quedarse solo con sus fechas en MCD64A1)
-var INCENDIO = ['2025-08-13', '2025-09-01'];   // inicio 13 ago – extinción 31 ago 2025 (fecha final no incluida)
-// >>> RELLENAR: ruta del asset con el perímetro de EFFIS / Copernicus EMS ('' = no usar)
-var RUTA_PERIMETRO = '';                     // p. ej. 'projects/<vuestro-proyecto>/assets/perimetro_larouco'
-var ESCALA = 20;                             // m
-var MIN_PIXELES   = 25;                      // 25 píxeles de 20 m = 1 ha
-var UMBRAL_SOMBRA = 60;                      // ver A3
-var DNBR_SOMBRA   = 0.27;                    // ver A3
+var PRE    = ['2025-07-01', '2025-08-12'];
+var POST   = ['2025-09-01', '2025-10-01'];
+var INCENDIO = ['2025-08-13', '2025-09-01'];
+var RUTA_PERIMETRO = '';
+var ESCALA = 20;
+var MIN_PIXELES   = 25;
+var UMBRAL_SOMBRA = 60;
+var DNBR_SOMBRA   = 0.27;
 
 Map.centerObject(aoi, 11);
 Map.addLayer(ee.Image().paint(aoi, 0, 2), {palette: ['yellow']}, '0. AOI');
@@ -109,7 +84,6 @@ var mde = ee.Image('USGS/SRTMGL1_003');
 var sombreado = ee.Terrain.hillshade(mde, azimut, elevacion);
 var sombraFalsa = sombreado.lt(UMBRAL_SOMBRA).and(dNBR.lt(DNBR_SOMBRA)).unmask(0);
 
-// Máscara final 0/1 (1 = quemado)
 var afectado = limpia.and(aguaPerm.not()).and(combustible).and(sombraFalsa.not())
   .rename('afectado').clip(aoi);
 
@@ -123,7 +97,7 @@ Map.addLayer(afectado.selfMask(), {palette: ['a50026']}, '1c. Quemado (resultado
 Map.addLayer(pre,  {bands: ['B12', 'B8', 'B4'], min: 0, max: 0.4}, '2a. Composite PRE (SWIR)', false);
 Map.addLayer(post, {bands: ['B4', 'B3', 'B2'],  min: 0, max: 0.3}, '2b. Composite POST (color natural)', false);
 
-var pred = afectado.rename('pred');   // predicción 0/1 que se va a validar
+var pred = afectado.rename('pred');
 var validacion;
 
 if (typeof puntosAfectado !== 'undefined' && typeof puntosNoAfectado !== 'undefined') {
@@ -147,8 +121,6 @@ print('2. Nº de puntos por clase:', validacion.aggregate_histogram('clase'));
 Map.addLayer(validacion.filter(ee.Filter.eq('clase', 1)), {color: 'ff0000'}, '2c. Referencia: quemado');
 Map.addLayer(validacion.filter(ee.Filter.eq('clase', 0)), {color: '00ff00'}, '2d. Referencia: no quemado');
 
-// Puntos propuestos por muestreo estratificado sobre la predicción: guía para
-// fotointerpretar (se revisan uno a uno con el Inspector)
 var candidatos = pred.stratifiedSample({
   numPoints: 40, classBand: 'pred', region: aoi, scale: ESCALA,
   seed: 42, geometries: true, tileScale: 4
@@ -156,7 +128,6 @@ var candidatos = pred.stratifiedSample({
 Map.addLayer(candidatos, {color: 'ffff00'}, '2e. Puntos propuestos para fotointerpretar', false);
 
 // ===== 3. VALOR PREDICHO EN CADA PUNTO ======================================
-// Además de la predicción se guardan variables para analizar los errores
 var pendiente = ee.Terrain.slope(mde).rename('pendiente');
 var muestras = pred
   .addBands(dNBR)
@@ -179,7 +150,6 @@ print('4. Kappa:', matriz.kappa());
 print('4. Exactitud del productor por clase (1 − omisión):', matriz.producersAccuracy());
 print('4. Exactitud del usuario por clase (1 − comisión):', matriz.consumersAccuracy());
 
-// Análisis de errores: dónde están las omisiones y las comisiones
 var omisiones  = muestras.filter(ee.Filter.and(ee.Filter.eq('clase', 1), ee.Filter.eq('pred', 0)));
 var comisiones = muestras.filter(ee.Filter.and(ee.Filter.eq('clase', 0), ee.Filter.eq('pred', 1)));
 print('4. Omisiones (quemado no detectado): dNBR, cobertura, pendiente, sombreado',
@@ -197,9 +167,6 @@ var haNuestro = haDe(pred, ESCALA);
 print('5. Superficie según nuestro mapa (ha):', haNuestro);
 
 // ===== 5. PRODUCTO DE REFERENCIA: MODIS MCD64A1 (área quemada, 500 m) ========
-// Se cogen los meses del incendio y se conservan solo los píxeles cuya fecha de
-// quemado (día del año) cae entre INCENDIO[0] e INCENDIO[1]: así se excluyen
-// otros incendios del mismo mes dentro del AOI.
 var ini = ee.Date(INCENDIO[0]);
 var fin = ee.Date(INCENDIO[1]);
 var mcd = ee.ImageCollection('MODIS/061/MCD64A1')
@@ -211,7 +178,6 @@ var ref = diaQuemado.gte(ini.getRelative('day', 'year').add(1))
   .unmask(0).rename('ref').clip(aoi);
 Map.addLayer(ref.selfMask(), {palette: ['0000ff']}, '5a. Referencia MCD64A1 (500 m)', false);
 
-// Mapa de acuerdo: 1 = solo referencia, 2 = solo nuestro mapa, 3 = ambos
 var acuerdo = pred.multiply(2).add(ref).selfMask();
 Map.addLayer(acuerdo, {min: 1, max: 3, palette: ['0000ff', 'ff0000', '800080']},
   '5b. Acuerdo con MODIS (azul: solo MODIS · rojo: solo nuestro · morado: ambos)', false);
@@ -234,7 +200,6 @@ if (RUTA_PERIMETRO !== '') {
   print('6. Superficie del perímetro oficial (ha):', haPerimetro);
   print('6. Nuestra superficie / oficial (%):', haNuestro.divide(haPerimetro).multiply(100));
 
-  // Matriz en superficie: nuestro mapa frente al perímetro
   var haAmbos      = haDe(pred.and(dentro), ESCALA);
   var haSoloNuestro = haDe(pred.and(dentro.not()), ESCALA);
   var haSoloOficial = haDe(dentro.and(pred.not()), ESCALA);
@@ -273,7 +238,6 @@ Map.addLayer(pred.add(clasificado.multiply(2)).selfMask(),
   '7b. Umbral frente a RF (naranja: solo umbral · rosa: solo RF · granate: ambos)', false);
 
 var matrizRF = prueba.classify(rf).errorMatrix('clase', 'classification');
-// El método de umbral evaluado sobre los MISMOS puntos de prueba, para comparar
 var matrizUmbral = pred.sampleRegions({
   collection: prueba, properties: ['clase'], scale: ESCALA
 }).errorMatrix('clase', 'pred');

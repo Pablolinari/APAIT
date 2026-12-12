@@ -1,16 +1,4 @@
-/*******************************************************************************
- * APAIT · Proyecto GEE · GRUPO A · Script A4  (basado en S3_1)
- * SUPERFICIE QUEMADA: TOTAL, POR SEVERIDAD, POR COBERTURA Y POR PROVINCIA
- *
- * Evento: incendio de Larouco–Quiroga (Ourense y Lugo), agosto de 2025.
- * Qué mide: superficie quemada total, por clase de severidad, por cobertura
- * (WorldCover) y por provincia (Ourense frente a Lugo).
- * La superficie se calcula sumando el área real de cada píxel (pixelArea),
- * nunca contando píxeles, y siempre con una escala explícita.
- ******************************************************************************/
-
 // ===== 0. ZONA DE ESTUDIO Y PARÁMETROS ======================================
-// >>> RELLENAR: el MISMO polígono y las MISMAS fechas que en A1
 var aoi = ee.Geometry.Polygon([[
   [-7.234007659050463, 42.44871054024255],
   [-7.192122283073901, 42.30465293781188],
@@ -22,19 +10,17 @@ var aoi = ee.Geometry.Polygon([[
   [-7.179762663933276, 42.53731384676328],
   [-7.234007659050463, 42.44871054024255]
 ]]);
-var PRE    = ['2025-07-01', '2025-08-12'];   // 1 jul – 11 ago 2025 (la fecha final no se incluye)
-var POST   = ['2025-09-01', '2025-10-01'];   // septiembre de 2025: fuego extinguido (31 ago) y sin humo
-var ESCALA = 20;                             // m
-var MIN_PIXELES   = 25;                      // 25 píxeles de 20 m = 1 ha
-var UMBRAL_SOMBRA = 60;                      // ver A3
-var DNBR_SOMBRA   = 0.27;                    // ver A3
+var PRE    = ['2025-07-01', '2025-08-12'];
+var POST   = ['2025-09-01', '2025-10-01'];
+var ESCALA = 20;
+var MIN_PIXELES   = 25;
+var UMBRAL_SOMBRA = 60;
+var DNBR_SOMBRA   = 0.27;
 
 Map.centerObject(aoi, 11);
 Map.addLayer(ee.Image().paint(aoi, 0, 2), {palette: ['yellow']}, '0. AOI');
 
 // ===== 1. RESULTADO DE LOS SCRIPTS A1–A3 =====================================
-// Composites → dNBR → umbral de Otsu → limpieza → máscaras (agua, cobertura, sombra).
-// Es la misma cadena de A2 y A3, condensada.
 var S2 = ee.ImageCollection('COPERNICUS/S2_SR_HARMONIZED');
 var CS = ee.ImageCollection('GOOGLE/CLOUD_SCORE_PLUS/V1/S2_HARMONIZED');
 var BANDAS = ['B2', 'B3', 'B4', 'B8', 'B11', 'B12'];
@@ -95,7 +81,6 @@ var elevacion = ee.Number(90).subtract(colPost.aggregate_mean('MEAN_SOLAR_ZENITH
 var sombreado = ee.Terrain.hillshade(ee.Image('USGS/SRTMGL1_003'), azimut, elevacion);
 var sombraFalsa = sombreado.lt(UMBRAL_SOMBRA).and(dNBR.lt(DNBR_SOMBRA)).unmask(0);
 
-// Máscara final 0/1 (1 = quemado) y clases de severidad USGS
 var afectado = limpia.and(aguaPerm.not()).and(combustible).and(sombraFalsa.not())
   .rename('afectado').clip(aoi);
 var severidad = ee.Image(0)
@@ -116,7 +101,6 @@ print('2. Área media de un píxel a ' + ESCALA + ' m (m²):', ee.Image.pixelAre
   reducer: ee.Reducer.mean(), geometry: aoi, scale: ESCALA, maxPixels: 1e10
 }).get('area'));
 
-// Imagen de hectáreas por píxel: se multiplica por cualquier máscara 0/1
 var HA = ee.Image.pixelArea().divide(1e4).rename('ha');
 
 // ===== 3. SUPERFICIE TOTAL ==================================================
@@ -126,7 +110,6 @@ var haTotal = ee.Number(afectado.multiply(HA).rename('ha').reduceRegion({
 print('3. SUPERFICIE QUEMADA TOTAL (ha):', haTotal.round());
 print('3. SUPERFICIE QUEMADA TOTAL (km²):', haTotal.divide(100));
 
-// La escala importa: la misma máscara medida a otras escalas
 [20, 60, 200].forEach(function (s) {
   print('3. Superficie a ' + s + ' m (ha):', afectado.multiply(HA).rename('ha').reduceRegion({
     reducer: ee.Reducer.sum(), geometry: aoi, scale: s, maxPixels: 1e10, tileScale: 4
@@ -134,7 +117,6 @@ print('3. SUPERFICIE QUEMADA TOTAL (km²):', haTotal.divide(100));
 });
 
 // ===== 4. FUNCIÓN DE SUPERFICIE POR CLASE (reductor agrupado) ================
-// Devuelve una FeatureCollection {clase, nombre, ha, pct} lista para tabla y gráfico
 function areaPorClase(imgClases, banda, nombres) {
   var grupos = HA.addBands(imgClases.select(banda)).reduceRegion({
     reducer: ee.Reducer.sum().group({groupField: 1, groupName: 'clase'}),
@@ -176,8 +158,6 @@ print(ui.Chart.feature.byFeature({features: haWC, xProperty: 'nombre', yProperti
   .setOptions({title: '6. Superficie quemada por cobertura del suelo (WorldCover 2021)'}));
 
 // ===== 7. COBERTURA × SEVERIDAD ==============================================
-// Una banda de hectáreas por clase de severidad: sirve para cruzar con cualquier
-// otra variable (cobertura aquí, provincia en el apartado 8)
 var CLASES = ['Baja', 'Moderada-baja', 'Moderada-alta', 'Alta'];
 var haPorSev = ee.Image.cat(CLASES.map(function (nombre, i) {
   return HA.multiply(severidad.eq(i + 1)).rename(nombre);
@@ -202,7 +182,6 @@ print(ui.Chart.feature.byFeature({features: tablaCruce, xProperty: 'nombre', yPr
                colors: PALETA_SEV.slice(1), vAxis: {title: 'ha'}}));
 
 // ===== 8. POR PROVINCIA: OURENSE FRENTE A LUGO (FAO GAUL) =====================
-// En España, GAUL nivel 2 = provincias. El Sil hace de límite entre Ourense y Lugo.
 var provincias = ee.FeatureCollection('FAO/GAUL/2015/level2').filterBounds(aoi);
 var porProvincia = haPorSev.addBands(afectado.multiply(HA).rename('Total'))
   .reduceRegions({collection: provincias, reducer: ee.Reducer.sum(), scale: ESCALA, tileScale: 4})
@@ -218,7 +197,6 @@ print(ui.Chart.feature.byFeature({features: porProvincia, xProperty: 'ADM2_NAME'
 Map.addLayer(ee.Image().paint(provincias, 0, 2).clip(aoi), {palette: ['000000']}, '8. Límite provincial');
 
 // ===== 9. POR CELDAS DE UNA MALLA (distribución espacial) ===================
-// Malla de 1 km en ETRS89 / UTM 29N (Galicia)
 var malla = aoi.coveringGrid(ee.Projection('EPSG:25829'), 1000);
 var porCelda = afectado.multiply(HA).rename('ha').reduceRegions({
   collection: malla, reducer: ee.Reducer.sum(), scale: ESCALA, tileScale: 4
