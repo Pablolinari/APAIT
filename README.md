@@ -7,6 +7,9 @@ Los scripts se ejecutan en Google Earth Engine en este orden:
 3. `A3_limpieza_mascaras.js`: mapas de los pasos de limpieza y de las máscaras, gráfico de hectáreas tras cada paso.
 4. `A4_superficies.js`: superficie quemada total, gráficos de hectáreas por severidad, por cobertura, por cobertura y severidad, y por provincia.
 5. `A5_validacion.js`: matriz de confusión, mapas de comparación con MODIS, con el perímetro oficial y con Random Forest.
+En el A5 , para configurar los asset , la carpeta de GEE en el apartado assets debe llamarse perimetro_larouco y la ruta se modifica 
+en la variable RUTA_PERIMETRO depentiendo del nombre de la carpeta de proyecto usada , en nuestro caso: 
+RUTA_PERIMETRO = 'projects/apait-509012/assets/perimetro_larouco';
 6. `A6_mapa_final.js`: mapa final de severidad con leyenda, gráficos por severidad y por provincia.
 
 Assets de A5:

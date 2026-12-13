@@ -189,14 +189,6 @@ Export.table.toDrive({
   collection: perimetro, description: 'A_perimetro_larouco', folder: 'APAIT', fileFormat: 'SHP'
 });
 
-Export.table.toDrive({
-  collection: haSev, description: 'A_ha_severidad_larouco', folder: 'APAIT',
-  fileFormat: 'CSV', selectors: ['clase', 'ha']
-});
-Export.table.toDrive({
-  collection: haProv, description: 'A_ha_provincia_larouco', folder: 'APAIT',
-  fileFormat: 'CSV', selectors: ['ADM2_NAME', 'ha']
-});
 
 Export.image.toDrive({
   image: post.visualize({bands: ['B12', 'B8', 'B4'], min: 0, max: 0.4}),
