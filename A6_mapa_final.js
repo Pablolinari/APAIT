@@ -16,7 +16,6 @@ var ESCALA = 20;
 var MIN_PIXELES   = 25;
 var UMBRAL_SOMBRA = 60;
 var DNBR_SOMBRA   = 0.27;
-var CRS = 'EPSG:25829';
 
 Map.centerObject(aoi, 11);
 
@@ -173,27 +172,3 @@ panel.add(ui.Chart.feature.byFeature({features: haProv, xProperty: 'ADM2_NAME', 
 
 panel.add(ui.Label('APAIT · Grupo A · Grado en Ingeniería Informática', {fontSize: '11px', color: '888888'}));
 ui.root.insert(0, panel);
-
-// ===== 6. EXPORTACIONES =====================================================
-Export.image.toDrive({
-  image: severidad, description: 'A_severidad_larouco', folder: 'APAIT',
-  region: aoi, scale: ESCALA, crs: CRS, maxPixels: 1e10
-});
-
-Export.image.toDrive({
-  image: dNBR.toFloat(), description: 'A_dNBR_larouco', folder: 'APAIT',
-  region: aoi, scale: ESCALA, crs: CRS, maxPixels: 1e10
-});
-
-Export.table.toDrive({
-  collection: perimetro, description: 'A_perimetro_larouco', folder: 'APAIT', fileFormat: 'SHP'
-});
-
-
-Export.image.toDrive({
-  image: post.visualize({bands: ['B12', 'B8', 'B4'], min: 0, max: 0.4}),
-  description: 'A_composite_post_rgb', folder: 'APAIT',
-  region: aoi, scale: ESCALA, crs: CRS, maxPixels: 1e10
-});
-
-print('6. Exportaciones preparadas: abrid la pestaña Tasks y pulsad Run en cada una.');

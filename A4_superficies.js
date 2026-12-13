@@ -204,13 +204,3 @@ var porCelda = afectado.multiply(HA).rename('ha').reduceRegions({
 Map.addLayer(ee.Image().float().paint(porCelda, 'sum').clip(aoi),
   {min: 0, max: 100, palette: ['fff5f0', 'fcbba1', 'fb6a4a', 'cb181d', '67000d']},
   '9. Hectáreas quemadas por celda de 1 km', false);
-
-// ===== 10. EXPORTAR LAS TABLAS ==============================================
-Export.table.toDrive({collection: haSev, description: 'A_ha_por_severidad',
-  folder: 'APAIT', fileFormat: 'CSV', selectors: ['nombre', 'ha', 'pct']});
-Export.table.toDrive({collection: haWC, description: 'A_ha_por_cobertura',
-  folder: 'APAIT', fileFormat: 'CSV', selectors: ['nombre', 'ha', 'pct']});
-Export.table.toDrive({collection: tablaCruce, description: 'A_ha_cobertura_x_severidad',
-  folder: 'APAIT', fileFormat: 'CSV', selectors: ['nombre'].concat(CLASES)});
-Export.table.toDrive({collection: porProvincia, description: 'A_ha_por_provincia',
-  folder: 'APAIT', fileFormat: 'CSV', selectors: ['ADM2_NAME', 'Total', 'pct'].concat(CLASES)});
