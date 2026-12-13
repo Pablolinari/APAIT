@@ -16,3 +16,4 @@ RUTA_PERIMETRO = 'projects/apait-509012/assets/perimetro_larouco';
 Assets de A5:
 
 - Perímetro oficial: `projects/astral-pipe-509916-j4/assets/perimetro_larouco`. Los archivos originales están en la carpeta `query/`.
+Enlace del video de ejecución del script: https://drive.google.com/file/d/12DM75qk9ewDVrBibiNrM00fW2T4SvOA6/view?usp=drive_link
