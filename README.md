@@ -1,5 +1,5 @@
 # APAIT · Proyecto GEE · Grupo A
-
+Incendio Larouco y Quiroga
 Los scripts se ejecutan en Google Earth Engine en este orden:
 
 1. `A1_datos_indices.js`: gráfico de nubosidad, composites pre y post, mapas de NDVI, NBR, dNDVI y dNBR, serie temporal de NBR.
