@@ -1,28 +1,5 @@
-/*******************************************************************************
- * APAIT · Proyecto GEE · GRUPO A · Script A5  (basado en S3_3)
- * VALIDACIÓN: PUNTOS FOTOINTERPRETADOS, PERÍMETRO OFICIAL (EFFIS / CEMS),
- * MODIS MCD64A1 Y RANDOM FOREST
- *
- * Evento: incendio de Larouco–Quiroga (Ourense y Lugo), agosto de 2025.
- *
- * PUNTOS DE VALIDACIÓN
- * 
- * - Dibujad con las herramientas de geometría dos capas de puntos de tipo
- *   FeatureCollection y renombradlas exactamente "puntosAfectado" y
- *   "puntosNoAfectado". Unos 30–50 por clase, fotointerpretados sobre los
- *   composites (capas 2a y 2b), distintos de los usados para ajustar el umbral.
- *   Incluid puntos en umbrías, embalses y zonas urbanas para ver los errores.
- * - Si no existen esas capas, el script genera PSEUDO-REFERENCIA automática
- *   solo para que funcione. Esa exactitud sale inflada y NO vale para el proyecto.
- *
- * PERÍMETRO OFICIAL
- * - Descargad el perímetro de EFFIS (Current Situation Viewer → Burnt areas) o
- *   de Copernicus EMS, subidlo como asset (Assets → New → Shape files) y
- *   poned su ruta en RUTA_PERIMETRO. Compartidlo en lectura (README).
- ******************************************************************************/
-
+/
 // ===== 0. ZONA DE ESTUDIO Y PARÁMETROS ======================================
-// >>> RELLENAR: el MISMO polígono y las MISMAS fechas que en A1
 var aoi = ee.Geometry.Polygon([[
   [-7.234007659050463, 42.44871054024255],
   [-7.192122283073901, 42.30465293781188],
@@ -34,14 +11,10 @@ var aoi = ee.Geometry.Polygon([[
   [-7.179762663933276, 42.53731384676328],
   [-7.234007659050463, 42.44871054024255]
 ]]);
-var PRE    = ['2025-07-01', '2025-08-12'];   // 1 jul – 11 ago 2025 (la fecha final no se incluye)
-var POST   = ['2025-09-01', '2025-10-01'];   // septiembre de 2025: fuego extinguido (31 ago) y sin humo
-// >>> RELLENAR: inicio y fin del incendio (para quedarse solo con sus fechas en MCD64A1)
-var INCENDIO = ['2025-08-13', '2025-09-01'];   // inicio 13 ago – extinción 31 ago 2025 (fecha final no incluida)
-// Asset creado a partir de la carpeta query/ del repositorio. Earth Engine no lee
-// archivos locales: subid query/query.shp, .shx, .dbf, .prj y .cpg (Assets → New →
-// Shape files) con el nombre "perimetro_larouco". Si lo subís a otro proyecto o con
-// otro nombre, cambiad aquí la ruta ('' = no usar).
+var PRE    = ['2025-07-01', '2025-08-12'];   
+var POST   = ['2025-09-01', '2025-10-01'];  
+
+var INCENDIO = ['2025-08-13', '2025-09-01'];   
 var RUTA_PERIMETRO = 'projects/astral-pipe-509916-j4/assets/perimetro_larouco';
 var ESCALA = 20;                             // m
 var MIN_PIXELES   = 25;                      // 25 píxeles de 20 m = 1 ha
