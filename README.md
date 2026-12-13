@@ -12,6 +12,7 @@ en la variable RUTA_PERIMETRO depentiendo del nombre de la carpeta de proyecto u
 RUTA_PERIMETRO = 'projects/apait-509012/assets/perimetro_larouco';
 6. `A6_mapa_final.js`: mapa final de severidad con leyenda, gráficos por severidad y por provincia.
 
+
 Assets de A5:
 
 - Perímetro oficial: `projects/astral-pipe-509916-j4/assets/perimetro_larouco`. Los archivos originales están en la carpeta `query/`.
